@@ -9,6 +9,7 @@ function AppLayout() {
   const [footerText, setFooterText] = useState('Default Footer Text');
   const [optionalFooterText, setOptionalFooterText] = useState('');
   const [optionalFooterStyle, setOptionalFooterStyle] = useState('');
+  const [optionalSpinner, setOptionalSpinner] = useState(false);
 
   const { isLoading: manualLoading, startLoader, stopLoader } = useDelay(500);
 
@@ -39,6 +40,7 @@ function AppLayout() {
             setOptionalFooterStyle,
             startLoader,
             stopLoader,
+            setOptionalSpinner,
           }}
         />
       </main>
@@ -48,6 +50,7 @@ function AppLayout() {
         message={footerText}
         optionalMessage={optionalFooterText}
         optionalMessageStyle={optionalFooterStyle}
+        optionalSpinner={optionalSpinner}
       />
     </div>
   );

@@ -7,7 +7,8 @@ import { getUserName } from '../features/login/authSlice';
 function Footer({
   message,
   optionalMessage,
-  optionalMessageStyle = 'text-stone-300',
+  optionalMessageStyle,
+  optionalSpinner = false,
 }) {
   const [timeLeft, setTimeLeft] = useState(getJWTRemainingTime());
   const navigate = useNavigate();
@@ -27,21 +28,27 @@ function Footer({
     return () => clearInterval(interval); // Cleanup on unmount
   }, [navigate]);
 
+  const hasOptionalMessage = Boolean(
+    optionalMessage != null && String(optionalMessage).trim(),
+  );
+
+  const styleClass = optionalMessageStyle || 'text-stone-200';
+
   return (
     <footer className="border-t border-slate-400 bg-slate-700 px-4 py-3 sm:px-6">
       <div className="flex items-center justify-between text-lg font-semibold text-stone-200">
-        <span>
-          {message}
-          {optionalMessage && optionalMessage.trim() !== '' && (
-            <span className="ml-2">
-              [
-              <span className={`${optionalMessageStyle}`}>
-                {optionalMessage}
-              </span>
-              ]
+        <div className="flex items-center gap-2">
+          <span>{message}</span>
+          {hasOptionalMessage && (
+            <span className="inline-flex items-center gap-2">
+              <span>:</span>
+              <span className={`${styleClass}`}>{optionalMessage}</span>
+              {optionalSpinner && (
+                <span className="loader-secondary mx-4 inline-block" />
+              )}
             </span>
           )}
-        </span>
+        </div>
         {userName && <span>Time to logout : [{timeLeft}]</span>}
       </div>
     </footer>

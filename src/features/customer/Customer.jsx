@@ -29,6 +29,7 @@ import {
   updateCustomerStateData,
   updateRow,
 } from './customerSlice.js';
+import { useDelay } from '../../hooks/useDelay.js';
 
 const menuItems = [
   {
@@ -47,8 +48,12 @@ const menuItems = [
 
 function Customer() {
   // Pull the setter function from the outlet context
-  const { setFooterText, setOptionalFooterText, setOptionalFooterStyle } =
-    useOutletContext();
+  const {
+    setFooterText,
+    setOptionalFooterText,
+    setOptionalFooterStyle,
+    setOptionalSpinner,
+  } = useOutletContext();
 
   const gridRef = useRef(null); // 1. Create a reference
 
@@ -73,13 +78,25 @@ function Customer() {
 
   const hasConfirmItems = useSelector(selectHasConfirmItems);
 
+  // Custom hook
+  const delayMs = 500;
+  const { isLoading, startLoader, stopLoader } = useDelay(delayMs);
+
+  const optionalFooterStyle = 'text-emerald-300';
+
   // ==================================================
   // UseEffect start
   useEffect(() => {
     setFooterText('Manage customer details');
     setOptionalFooterText('');
-    setOptionalFooterStyle('');
-  }, [setFooterText, setOptionalFooterText, setOptionalFooterStyle]);
+    setOptionalFooterStyle(undefined);
+    setOptionalSpinner(false);
+  }, [
+    setFooterText,
+    setOptionalFooterText,
+    setOptionalFooterStyle,
+    setOptionalSpinner,
+  ]);
 
   useEffect(() => {
     // console.log('Load customer data to redux');
@@ -228,30 +245,43 @@ function Customer() {
   };
 
   // When Add customer button is clicked
-  const handleAddNewRow = () => {
-    // 1. Add to bottom of Redux
-    dispatch(addRow(fullName));
+  const handleAddNewRow = async () => {
+    setOptionalSpinner(true);
+    setOptionalFooterStyle(optionalFooterStyle);
+    setOptionalFooterText('Adding new row...');
 
-    // 2. Control the grid UI view safely
-    setTimeout(() => {
-      if (!gridApi) return;
+    try {
+      // start fake delay
+      await startLoader();
 
-      const lastIndex = gridApi.getDisplayedRowCount() - 1;
-      if (lastIndex < 0) return;
+      // 1. Add to bottom of Redux
+      dispatch(addRow(fullName));
 
-      // Focus on new added row for input
-      const rowNode = gridApi.getDisplayedRowAtIndex(lastIndex);
-      if (rowNode?.data?.id) {
-        setActiveCustomerId(rowNode.data.id);
-      }
+      // 2. Control the grid UI view safely
+      setTimeout(() => {
+        if (!gridApi) return;
 
-      gridApi.ensureIndexVisible(lastIndex);
-      gridApi.setFocusedCell(lastIndex, 'customerName');
-      gridApi.startEditingCell({
-        rowIndex: lastIndex,
-        colKey: 'customerName',
-      });
-    }, 50);
+        const lastIndex = gridApi.getDisplayedRowCount() - 1;
+        if (lastIndex < 0) return;
+
+        // Focus on new added row for input
+        const rowNode = gridApi.getDisplayedRowAtIndex(lastIndex);
+        if (rowNode?.data?.id) {
+          setActiveCustomerId(rowNode.data.id);
+        }
+
+        gridApi.ensureIndexVisible(lastIndex);
+        gridApi.setFocusedCell(lastIndex, 'customerName');
+        gridApi.startEditingCell({
+          rowIndex: lastIndex,
+          colKey: 'customerName',
+        });
+      }, 50);
+    } finally {
+      setOptionalFooterText('');
+      setOptionalSpinner(false);
+      stopLoader();
+    }
   };
 
   // Check if there is any incomplete new row
@@ -316,8 +346,11 @@ function Customer() {
     const deletedRows = currentRowData.filter((row) => row.deleted);
 
     // Set green success styles
-    setOptionalFooterStyle('font-semibold text-emerald-500');
+    setOptionalFooterStyle(`font-semibold ${optionalFooterStyle}`);
     setOptionalFooterText('Saving Changes...');
+    setOptionalSpinner(true);
+    // start fake delay
+    await startLoader();
 
     const idsToRefresh = [];
 
@@ -411,8 +444,31 @@ function Customer() {
       console.error('Error while saving customer changes:', error);
       setOptionalFooterStyle('font-bold text-rose-500');
       setOptionalFooterText('Failed to save changes. Please try again.');
+    } finally {
+      // setOptionalFooterText('');
+      setOptionalSpinner(false);
+      stopLoader();
     }
   };
+
+  // =============== TEST CODE START ===============
+  // const handleTest = async () => {
+  //   setOptionalSpinner(true);
+  //   setOptionalFooterStyle(optionalFooterStyle);
+  //   setOptionalFooterText(
+  //     `A test loading message to disappear after ${delayMs / 1000} seconds`,
+  //   );
+
+  //   try {
+  //     // start fake delay
+  //     await startLoader();
+  //   } finally {
+  //     setOptionalFooterText('');
+  //     setOptionalSpinner(false);
+  //     stopLoader();
+  //   }
+  // };
+  // =============== TEST CODE END ===============
 
   return (
     <div className="grid h-full min-h-0 min-w-0 grid-cols-2 grid-rows-[minmax(0,2.3fr)_minmax(0,2fr)] gap-1 overflow-hidden p-1">
@@ -450,17 +506,20 @@ function Customer() {
             <Button
               type="small"
               onClick={handleAddNewRow}
-              disabled={hasIncompleteNewRow}
+              disabled={hasIncompleteNewRow || isLoading}
             >
               Add Customer
             </Button>
             <Button
               type="small"
               onClick={handleConfirm}
-              disabled={!hasConfirmItems}
+              disabled={!hasConfirmItems || isLoading}
             >
               Confirm
             </Button>
+            {/* <Button type="small" onClick={handleTest} disabled={isLoading}>
+              TEST
+            </Button> */}
           </div>
         </div>
 
