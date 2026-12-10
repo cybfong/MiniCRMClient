@@ -7,7 +7,8 @@ const initialState = {
   email: '',
   role: '',
   enabled: true,
-  token: '',
+  accessToken: '',
+  refreshToken: '',
 };
 
 const authSlice = createSlice({
@@ -15,7 +16,11 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     updateToken(state, action) {
-      state.token = action.payload;
+      state.accessToken = action.payload.accessToken;
+      state.refreshToken = action.payload.refreshToken;
+    },
+    updateAccessToken(state, action) {
+      state.accessToken = action.payload.accessToken;
     },
     setAuthDetails(state, action) {
       state.userId = action.payload.id;
@@ -29,7 +34,8 @@ const authSlice = createSlice({
   },
 });
 
-export const { updateToken, setAuthDetails, logout } = authSlice.actions;
+export const { updateToken, setAuthDetails, logout, updateAccessToken } =
+  authSlice.actions;
 
 export default authSlice.reducer;
 

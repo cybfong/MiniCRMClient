@@ -5,44 +5,75 @@ import store from '../store';
 
 const API_URL = 'http://localhost:8080/api';
 
-export async function doLogin(login) {
+// Token and User related
+export const doLogin = async (login) => {
   try {
-    const res = await fetch(`${API_URL}/user/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    const res = await axios.post(
+      `${API_URL}/user/login`,
+      {
+        userName: login.userName,
+        password: login.password,
       },
-      body: JSON.stringify(login),
-    });
-
-    console.log('Login response status:', res.status);
-    console.log(
-      'Login response content-type:',
-      res.headers.get('content-type'),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      },
     );
 
-    const responseText = await res.text();
-    // console.log('Login response body:', responseText);
+    console.log('Login response status:', res.status);
+    console.log('Login response content-type:', res.headers['content-type']);
 
-    if (!res.ok) {
-      throw new Error(`Login failed with status ${res.status}`);
-    }
-
-    return responseText;
+    // Axios already parses JSON into res.data: { accessToken: "...", refreshToken: "..." }
+    return res.data;
   } catch (error) {
     console.error('doLogin error:', error);
-    throw new Error('Failed to login', { cause: error });
+    const serverData = error?.response?.data;
+    const serverMessage =
+      typeof serverData === 'string'
+        ? serverData
+        : serverData?.message || serverData?.error;
+
+    throw new Error(serverMessage || error?.message || 'Failed to login', {
+      cause: error,
+    });
   }
-}
+};
 
-export function getJWTRemainingTime() {
-  const token = store.getState().auth.token;
-  // console.log(`JWT Token in getJWTRemainingTime() = ${token}`);
-
-  if (!token) return '00:00';
+export const fetchRefreshToken = async () => {
+  const accessToken = store.getState().auth.accessToken;
+  const refreshToken = store.getState().auth.refreshToken;
+  console.log(`accessToken, refreshToken : ${accessToken}, ${refreshToken}`);
 
   try {
-    const payloadBase64 = token.split('.')[1];
+    const response = await axios.post(
+      `${API_URL}/user/refresh`,
+      {
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`, // Attach Bearer Token
+        },
+      },
+    );
+    // console.log('RefreshToken Data from server:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('Request failed:', error.response?.status);
+    throw error;
+  }
+};
+
+export function getJWTRemainingTime() {
+  const accessToken = store.getState().auth.accessToken;
+  // console.log(`JWT Token in getJWTRemainingTime() = ${accessToken}`);
+
+  if (!accessToken) return '00:00';
+
+  try {
+    const payloadBase64 = accessToken.split('.')[1];
     if (!payloadBase64) return '00:00';
 
     // Decode Base64URL string safely
@@ -71,68 +102,14 @@ export function getJWTRemainingTime() {
   }
 }
 
-export const fetchCustomers = async () => {
-  const token = store.getState().auth.token;
-  // console.log(`JWT Token in fetchCustomers() = ${token}`);
-
-  try {
-    const response = await axios.get(`${API_URL}/customers`, {
-      headers: {
-        Authorization: `Bearer ${token}`, // Attach Bearer token
-      },
-    });
-    console.log('Customer Data from server:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error('Request failed:', error.response?.status);
-    throw error;
-  }
-};
-
-export const fetchContactById = async (id) => {
-  const token = store.getState().auth.token;
-  // console.log(`JWT Token in fetchContactById() = ${token}`);
-
-  try {
-    const response = await axios.get(`${API_URL}/contacts/${id}`, {
-      headers: {
-        Authorization: `Bearer ${token}`, // Attach Bearer token
-      },
-    });
-    console.log('Contact Data from server:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error('Request failed:', error.response?.status);
-    throw error;
-  }
-};
-
-export const fetchNoteById = async (id) => {
-  const token = store.getState().auth.token;
-  // console.log(`JWT Token in fetchNoteById() = ${token}`);
-
-  try {
-    const response = await axios.get(`${API_URL}/notes/${id}`, {
-      headers: {
-        Authorization: `Bearer ${token}`, // Attach Bearer token
-      },
-    });
-    console.log('Note Data from server:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error('Request failed:', error.response?.status);
-    throw error;
-  }
-};
-
 export const fetchUserDetails = async (userName) => {
-  const token = store.getState().auth.token;
-  // console.log(`JWT Token in fetchUserDetails() = ${token}`);
+  const accessToken = store.getState().auth.accessToken;
+  // console.log(`JWT Token in fetchUserDetails() = ${accessToken}`);
 
   try {
     const response = await axios.get(`${API_URL}/user/${userName}`, {
       headers: {
-        Authorization: `Bearer ${token}`, // Attach Bearer token
+        Authorization: `Bearer ${accessToken}`, // Attach Bearer Token
       },
     });
     console.log('User Data from server:', response.data);
@@ -143,9 +120,28 @@ export const fetchUserDetails = async (userName) => {
   }
 };
 
+// Customer related
+export const fetchCustomers = async () => {
+  const accessToken = store.getState().auth.accessToken;
+  // console.log(`JWT Token in fetchCustomers() = ${accessToken}`);
+
+  try {
+    const response = await axios.get(`${API_URL}/customers`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`, // Attach Bearer Token
+      },
+    });
+    console.log('Customer Data from server:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('Request failed:', error.response?.status);
+    throw error;
+  }
+};
+
 export const createCustomer = async (newCustomer) => {
-  const token = store.getState().auth.token;
-  // console.log(`JWT Token in createCustomers() = ${token}`);
+  const accessToken = store.getState().auth.accessToken;
+  // console.log(`JWT Token in createCustomers() = ${accessToken}`);
 
   try {
     // axios.post(url, data, config) : must follow sequence
@@ -165,7 +161,7 @@ export const createCustomer = async (newCustomer) => {
       },
       {
         headers: {
-          Authorization: `Bearer ${token}`, // Attach Bearer token
+          Authorization: `Bearer ${accessToken}`, // Attach Bearer accessToken
         },
       },
     );
@@ -178,8 +174,8 @@ export const createCustomer = async (newCustomer) => {
 };
 
 export const updateCustomer = async (updateCustomer) => {
-  const token = store.getState().auth.token;
-  // console.log(`JWT Token in updateCustomers() = ${token}`);
+  const accessToken = store.getState().auth.accessToken;
+  // console.log(`JWT Token in updateCustomers() = ${accessToken}`);
 
   try {
     // axios.post(url, data, config) : must follow sequence
@@ -199,7 +195,7 @@ export const updateCustomer = async (updateCustomer) => {
       },
       {
         headers: {
-          Authorization: `Bearer ${token}`, // Attach Bearer token
+          Authorization: `Bearer ${accessToken}`, // Attach Bearer accessToken
         },
       },
     );
@@ -212,17 +208,55 @@ export const updateCustomer = async (updateCustomer) => {
 };
 
 export const deleteCustomer = async (id) => {
-  const token = store.getState().auth.token;
-  // console.log(`JWT Token in deleteCustomers() = ${token}`);
+  const accessToken = store.getState().auth.accessToken;
+  // console.log(`JWT Token in deleteCustomers() = ${accessToken}`);
 
   try {
     // axios.post(url, data, config) : must follow sequence
     const response = await axios.delete(`${API_URL}/customers/${id}`, {
       headers: {
-        Authorization: `Bearer ${token}`, // Attach Bearer token
+        Authorization: `Bearer ${accessToken}`, // Attach Bearer accessToken
       },
     });
     console.log('Deleted Customer server response :', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('Request failed:', error.response?.status);
+    throw error;
+  }
+};
+
+// Contact related
+export const fetchContactById = async (id) => {
+  const accessToken = store.getState().auth.accessToken;
+  // console.log(`JWT Token in fetchContactById() = ${accessToken}`);
+
+  try {
+    const response = await axios.get(`${API_URL}/contacts/${id}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`, // Attach Bearer Token
+      },
+    });
+    console.log('Contact Data from server:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('Request failed:', error.response?.status);
+    throw error;
+  }
+};
+
+// Note related
+export const fetchNoteById = async (id) => {
+  const accessToken = store.getState().auth.accessToken;
+  // console.log(`JWT Token in fetchNoteById() = ${accessToken}`);
+
+  try {
+    const response = await axios.get(`${API_URL}/notes/${id}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`, // Attach Bearer Token
+      },
+    });
+    console.log('Note Data from server:', response.data);
     return response.data;
   } catch (error) {
     console.error('Request failed:', error.response?.status);

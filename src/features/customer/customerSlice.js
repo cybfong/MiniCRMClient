@@ -32,7 +32,7 @@ const normalizeCustomerRecord = (
   city: customer.city,
   country: customer.country,
   status: customer.status,
-  // createdAt, createdBy, updatedAt, updatedBy are all managed by server process, using the JWT token information
+  // createdAt, createdBy, updatedAt, updatedBy are all managed by server process, using the JWT information
   createdAt: customer.createdAt,
   updatedAt: customer.updatedAt,
   createdBy: customer.createdBy?.fullName ?? customer.createdBy ?? '',

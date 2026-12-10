@@ -28,26 +28,21 @@ function Login() {
       password,
     };
 
-    // Show Loader and start the timer.
-    const minimumDelay = startLoader();
-
+    // Loader defined in AppLayout as useOutletContext
+    await startLoader();
     try {
       // 1. Authenticate
-      const jwtToken = await doLogin(login);
+      const tokenData = await doLogin(login);
 
       // 2. Need to save JWT Token into store immediately
-      dispatch(updateToken(jwtToken));
+      dispatch(updateToken(tokenData));
 
       // 3. Get user details (immediately need JWT Token)
       const userDetails = await fetchUserDetails(userName);
-
-      //console.log('User Details : ', userDetails, jwtToken);
+      // console.log('User Details : ', userDetails);
 
       // 4. Save userDetails
       dispatch(setAuthDetails(userDetails));
-
-      // 5. Wait before navigating
-      // await minimumDelay;
 
       // 6. Navigate to Customers
       await navigate('/customer');
@@ -55,17 +50,12 @@ function Login() {
       console.error('Login failed:', error);
       setFooterText('Invalid User Name and/or Password');
     } finally {
-      // If login failed early, wait for the remaining delay.
-      // If the delay already finished, this resolves immediately.
-      await minimumDelay;
-
-      // Stop manual loading.
       stopLoader();
     }
   };
 
   return (
-    <div className="mt-20 flex items-center justify-center">
+    <div className="flex items-start justify-center pt-20">
       <form className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-slate-200 p-6 shadow-md">
         <div className="flex justify-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500 text-stone-200">

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { getJWTRemainingTime } from '../utils/apiMiniCRM';
 import { useSelector } from 'react-redux';
 import { getUserName } from '../features/login/authSlice';
@@ -9,24 +8,40 @@ function Footer({
   optionalMessage,
   optionalMessageStyle,
   optionalSpinner = false,
+  onSessionExpired,
 }) {
-  const [timeLeft, setTimeLeft] = useState(getJWTRemainingTime());
-  const navigate = useNavigate();
+  const [timeLeft, setTimeLeft] = useState(() => getJWTRemainingTime());
+
   const userName = useSelector(getUserName);
 
-  // Auto-update remaining time every second
   useEffect(() => {
-    const interval = setInterval(() => {
+    if (!userName) {
+      return;
+    }
+
+    const checkExpiration = () => {
       const remaining = getJWTRemainingTime();
       setTimeLeft(remaining);
-      // Optional: Auto-logout if token expires
+
       if (remaining === 'Expired') {
-        sessionStorage.removeItem('jwtToken');
-        navigate('/');
+        onSessionExpired?.();
+        return true;
+      }
+      return false;
+    };
+
+    if (checkExpiration()) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      if (checkExpiration()) {
+        clearInterval(interval);
       }
     }, 1000);
-    return () => clearInterval(interval); // Cleanup on unmount
-  }, [navigate]);
+
+    return () => clearInterval(interval);
+  }, [userName, onSessionExpired]);
 
   const hasOptionalMessage = Boolean(
     optionalMessage != null && String(optionalMessage).trim(),

@@ -1,5 +1,5 @@
-function Loader({ isLoading }) {
-  if (!isLoading) {
+function Loader({ showLoader }) {
+  if (!showLoader) {
     return null;
   }
 

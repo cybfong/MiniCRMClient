@@ -2,6 +2,7 @@ import { AgGridReact } from 'ag-grid-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFetcher, useLoaderData, useOutletContext } from 'react-router-dom';
+import { useDelay } from '../../hooks/useDelay.js';
 import ChangeBadge from '../../ui/badge/ChangeBadge.jsx';
 import Button from '../../ui/Button.jsx';
 import {
@@ -29,7 +30,6 @@ import {
   updateCustomerStateData,
   updateRow,
 } from './customerSlice.js';
-import { useDelay } from '../../hooks/useDelay.js';
 
 const menuItems = [
   {
@@ -78,7 +78,7 @@ function Customer() {
 
   const hasConfirmItems = useSelector(selectHasConfirmItems);
 
-  // Custom hook
+  // Custom hook : set own (not the context one) fake delay for Add Customer, Confirm and Footer Optional Spinner
   const delayMs = 500;
   const { isLoading, startLoader, stopLoader } = useDelay(delayMs);
 

@@ -1,6 +1,6 @@
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getFullName, logout } from '../features/login/authSlice';
+import { getFullName } from '../features/login/authSlice';
 import {
   iconArrowRightStartOnRectangle,
   iconCog8Tooth,
@@ -8,8 +8,6 @@ import {
   iconInboxStack,
   iconUsers,
 } from './icons/AppIcons';
-
-import { persistor } from '../store';
 
 const menuItems = [
   {
@@ -34,47 +32,31 @@ const menuItems = [
   },
   {
     text: 'Logout',
-    path: '/',
+    path: '/logout',
     icon: iconArrowRightStartOnRectangle,
     action: 'logout',
   },
 ];
 
-function Header({ onLoadingStart, onLoadingEnd }) {
+function Header({ onLoadingStart, onLoadingEnd, onOpenLogoutModal }) {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const location = useLocation();
 
   const fullName = useSelector(getFullName);
 
   const handleIconClick = async (item) => {
-    // Show Loader and start the 500ms timer.
-    const minimumDelay = onLoadingStart();
-
-    // console.log('handleIconCLick in Header Component : ', item);
-
     try {
       if (item.action === 'logout') {
-        dispatch(logout());
-
-        // Continue to login even if persisted-state cleanup fails.
-        await persistor.purge().catch((error) => {
-          console.error('Logout cleanup failed:', error);
-        });
+        onOpenLogoutModal();
+        return;
       }
 
-      // Wait before navigating.
-      await minimumDelay;
+      // Loader defined in AppLayout
+      await onLoadingStart();
 
-      await navigate(
-        item.path,
-        item.action === 'logout' ? { replace: true } : undefined,
-      );
+      await navigate(item.path);
     } catch (error) {
       console.error('Navigation failed:', error);
-
-      // Also respect the delay if an error occurred early.
-      await minimumDelay;
     } finally {
       // Stop manual loading. React Router can keep the
       // Loader visible while destination data is loading.

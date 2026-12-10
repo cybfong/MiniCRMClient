@@ -20,15 +20,15 @@ const getRequestedIds = (url, key) => [
 
 export async function CustomerLoader({ request }) {
   const state = store.getState();
-  const token = state.auth?.token;
+  const accessToken = state.auth?.accessToken;
 
   console.log('CustomerLoader diagnostic:', {
     bootstrapped: persistor.getState().bootstrapped,
-    tokenExists: Boolean(token),
+    tokenExists: Boolean(accessToken),
     authState: state.auth,
   });
 
-  if (!token) {
+  if (!accessToken) {
     throw redirect('/');
   }
 
