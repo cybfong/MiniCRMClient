@@ -1,16 +1,14 @@
-import { AgGridReact } from 'ag-grid-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFetcher, useLoaderData, useOutletContext } from 'react-router-dom';
 import { useDelay } from '../../hooks/useDelay.js';
-import ChangeBadge from '../../ui/badge/ChangeBadge.jsx';
-import Button from '../../ui/Button.jsx';
 import {
   customerColumnDefs,
   customerGridOptions,
   rowSelection,
   selectionColumnDef,
 } from '../../ui/datagrid/CustomerGridConfig';
+import DataGridPanel from '../../ui/datagrid/DataGridPanel.jsx';
 import {
   createCustomer,
   deleteCustomer,
@@ -30,21 +28,6 @@ import {
   updateCustomerStateData,
   updateRow,
 } from './customerSlice.js';
-
-const menuItems = [
-  {
-    text: 'Add',
-    type: 'add',
-  },
-  {
-    text: 'Update',
-    type: 'update',
-  },
-  {
-    text: 'Delete',
-    type: 'delete',
-  },
-];
 
 function Customer() {
   // Pull the setter function from the outlet context
@@ -186,6 +169,7 @@ function Customer() {
       const selectedIds = event.api
         .getSelectedRows()
         .map((customer) => customer.id);
+      // console.log(`selectedIds : ${selectedIds}`);
 
       setSelectedCustomerIdsToDelete(selectedIds);
       dispatch(setRowsMarkedForDelete(selectedIds));
@@ -284,7 +268,7 @@ function Customer() {
     }
   };
 
-  // Check if there is any incomplete new row
+  // Check if there is any incomplete newly added row
   const hasIncompleteNewRow = useMemo(() => {
     return currentRowData.some(
       (row) =>
@@ -472,90 +456,38 @@ function Customer() {
 
   return (
     <div className="grid h-full min-h-0 min-w-0 grid-cols-2 grid-rows-[minmax(0,2.3fr)_minmax(0,2fr)] gap-1 overflow-hidden p-1">
-      <div className="col-span-2 flex min-h-0 min-w-0 flex-col overflow-hidden border border-slate-200 p-2">
-        <div className="m-1 flex shrink-0 items-center rounded bg-indigo-300 p-1.5">
-          <div className="flex px-3 py-1 text-xl font-semibold text-stone-700">
-            <span>Customers [Total : {rowCount}]</span>
-          </div>
-          <nav className="ml-2 flex items-center justify-center gap-2">
-            {menuItems.map((item) => {
-              return (
-                <ChangeBadge
-                  key={item.type} // Added unique key here!
-                  label={item.text}
-                  count={
-                    item.type === 'update'
-                      ? updatedCount.length
-                      : item.type === 'delete'
-                        ? selectedCustomerIdsToDelete.length
-                        : item.type === 'add'
-                          ? newCount.length
-                          : 0
-                  }
-                  type={item.type}
-                />
-              );
-            })}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 px-3 py-1 text-xl">
-            {/* <div>
-              <span>Total Customers : [</span>
-              <span>{rowCount}</span>
-              <span>]</span>
-            </div> */}
-            <Button
-              type="small"
-              onClick={handleAddNewRow}
-              disabled={hasIncompleteNewRow || isLoading}
-            >
-              Add Customer
-            </Button>
-            <Button
-              type="small"
-              onClick={handleConfirm}
-              disabled={!hasConfirmItems || isLoading}
-            >
-              Confirm
-            </Button>
-            {/* <Button type="small" onClick={handleTest} disabled={isLoading}>
-              TEST
-            </Button> */}
-          </div>
-        </div>
-
-        <div className="ag-theme-alpine m-1 min-h-0 min-w-0 flex-1">
-          <AgGridReact
-            // basic setup start
-            rowData={currentRowData}
-            columnDefs={customerColumnDefs}
-            gridOptions={customerGridOptions}
-            rowSelection={rowSelection}
-            // basic setup end
-
-            // when row being click
-            rowClassRules={customerRowClassRules}
-            onRowClicked={onRowClicked}
-
-            // when checkbox is clicked
-            selectionColumnDef={selectionColumnDef}
-            onSelectionChanged={onSelectionChanged}
-
-            // for updateRowCount
-            ref={gridRef}
-            onModelUpdated={updateRowCount} // Automatically captures initial loads, filters, and searches
-
-            // Redux store update start
-            readOnlyEdit={true}
-            onCellEditRequest={onCellEditRequest}
-            getRowId={(params) => String(params.data.id)} // do not remove, this is needed
-            context={{ initialRowData }}
-            // Redux store update end
-
-            // handle add row
-            onGridReady={onGridReady}
-          />
-        </div>
-      </div>
+      <DataGridPanel
+        className="col-span-2"
+        title="Customers"
+        totalCount={rowCount}
+        badgeCounts={{
+          add: newCount.length,
+          update: updatedCount.length,
+          remove: selectedCustomerIdsToDelete.length,
+        }}
+        addLabel="Add Customer"
+        onAdd={handleAddNewRow}
+        isAddDisabled={hasIncompleteNewRow || isLoading}
+        onConfirm={handleConfirm}
+        isConfirmDisabled={!hasConfirmItems || isLoading}
+        gridProps={{
+          gridRef,
+          rowData: currentRowData,
+          columnDefs: customerColumnDefs,
+          gridOptions: customerGridOptions,
+          rowSelection,
+          selectionColumnDef,
+          rowClassRules: customerRowClassRules,
+          onRowClicked,
+          onSelectionChanged,
+          onModelUpdated: updateRowCount,
+          readOnlyEdit: true,
+          onCellEditRequest,
+          getRowId: (params) => String(params.data.id),
+          context: { initialRowData },
+          onGridReady,
+        }}
+      />
 
       <Contact contacts={relatedRecords.contacts} />
       <Note notes={relatedRecords.notes} />
