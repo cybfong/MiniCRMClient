@@ -13,12 +13,16 @@ import storageSession from 'redux-persist/lib/storage/session';
 
 import authReducer from './features/login/authSlice';
 import customerReducer from './features/customer/customerSlice';
+import contactReducer from './features/contact/contactSlice';
+import noteReducer from './features/note/noteSlice';
 
 const sessionStorageAdapter = storageSession?.default ?? storageSession;
 
 const rootReducer = combineReducers({
   auth: authReducer,
   customer: customerReducer,
+  contact: contactReducer,
+  note: noteReducer,
 });
 
 const persistConfig = {

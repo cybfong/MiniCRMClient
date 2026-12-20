@@ -29,9 +29,9 @@ export const noteColumnDefs = [
 
 // Overall grid settings (like pagination) stay here
 export const noteGridOptions = {
-  pagination: true,
-  paginationPageSize: 10,
-  paginationPageSizeSelector: [10, 20, 50, 100],
+  // pagination: true,
+  // paginationPageSize: 10,
+  // paginationPageSizeSelector: [10, 20, 50, 100],
   defaultColDef: {
     resizable: true,
     sortable: true,

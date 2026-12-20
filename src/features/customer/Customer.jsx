@@ -99,13 +99,6 @@ function Customer() {
       createdBy: customer.createdBy.fullName,
       updatedBy: customer.updatedBy.fullName,
       updated: false,
-      contactIds: customer.contacts
-        .filter((contact) => !contact.deleted)
-        .map((contact) => contact.id),
-      noteIds: customer.notes
-        .filter((note) => !note.deleted)
-        .map((note) => note.id),
-      deleted: customer.deleted,
     }));
 
     dispatch(setInitialData(processedData));
@@ -149,11 +142,7 @@ function Customer() {
 
       const params = new URLSearchParams();
       params.set('mode', 'related');
-
-      customer.contactIds?.forEach((id) =>
-        params.append('contactId', String(id)),
-      );
-      customer.noteIds?.forEach((id) => params.append('noteId', String(id)));
+      params.set('customerId', String(customer.id));
       // console.log(`onRowClick parmas : ${params.toString()}`);
 
       relatedFetcher.load(`/customer?${params.toString()}`);
@@ -489,8 +478,11 @@ function Customer() {
         }}
       />
 
-      <Contact contacts={relatedRecords.contacts} />
-      <Note notes={relatedRecords.notes} />
+      <Contact
+        contacts={relatedRecords.contacts}
+        customerId={activeCustomerId}
+      />
+      <Note notes={relatedRecords.notes} customerId={activeCustomerId} />
     </div>
   );
 }

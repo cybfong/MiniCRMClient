@@ -18,10 +18,7 @@ export const EDITABLE_FIELDS = [
   'status',
 ];
 
-const normalizeCustomerRecord = (
-  customer,
-  { contactIds = [], noteIds = [] } = {},
-) => ({
+const normalizeCustomerRecord = (customer) => ({
   id: customer.id,
   customerName: customer.customerName,
   industry: customer.industry,
@@ -41,8 +38,6 @@ const normalizeCustomerRecord = (
   updated: false,
   isNew: false,
   deleted: false,
-  contactIds: customer.contactIds ?? contactIds,
-  noteIds: customer.noteIds ?? noteIds,
 });
 
 const customerSlice = createSlice({
@@ -113,8 +108,6 @@ const customerSlice = createSlice({
         updatedAt: now,
         createdBy: fullName,
         updatedBy: fullName,
-        contactIds: [],
-        noteIds: [],
       });
     },
     setRowsMarkedForDelete: (state, action) => {
@@ -158,14 +151,8 @@ const customerSlice = createSlice({
         return;
       }
 
-      // 2. Prepare data to update currentRowData and perform update
-      const existingRow = state.currentRowData[currentIdx];
-
       // 2. Normalize and update currentRowData
-      const processedCustomer = normalizeCustomerRecord(savedCustomer, {
-        contactIds: savedCustomer?.contactIds ?? existingRow?.contactIds ?? [],
-        noteIds: savedCustomer?.noteIds ?? existingRow?.noteIds ?? [],
-      });
+      const processedCustomer = normalizeCustomerRecord(savedCustomer);
 
       state.currentRowData[currentIdx] = processedCustomer;
 
